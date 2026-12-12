@@ -367,7 +367,7 @@ def run_delivery_and_logging(
     archetype_status = "Generated" if archetypal_profile.get("available") else "Not Available"
 
     # Count plan sections
-    plan_sections = 14  # Fixed per spec
+    plan_sections = 15  # I–XIV plus XV "Next Steps to Your End Goal"
     plan_pages_approx = 25  # Estimate
 
     completion_report = f"""

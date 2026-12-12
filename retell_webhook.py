@@ -68,6 +68,7 @@ from http.server import HTTPServer, BaseHTTPRequestHandler
 sys.path.insert(0, os.path.dirname(__file__))
 from orchestrator import run_pipeline, setup_logging
 from modules.retell_payload_mapper import map_retell_to_pipeline_payload
+from modules.intake_payload import parse_intake_payload, IntakeValidationError
 
 logger = logging.getLogger("RetellWebhook")
 
@@ -78,10 +79,66 @@ class RetellWebhookHandler(BaseHTTPRequestHandler):
 
     # ── Routing ──────────────────────────────────────────────
     def do_POST(self):
-        if self.path not in ("/retell-webhook", "/retell-webhook/"):
+        path = self.path.rstrip("/")
+        if path == "/text-intake":
+            self._handle_text_intake()
+            return
+        if path != "/retell-webhook":
             self._send_json(404, {"error": "Not found"})
             return
         self._handle_retell_event()
+
+    def do_OPTIONS(self):
+        self.send_response(200)
+        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Methods", "POST, GET, OPTIONS")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type")
+        self.end_headers()
+
+    # ── Text / chat intake (blueprint-chat payload v1 + v2) ──
+    def _handle_text_intake(self):
+        content_length = int(self.headers.get("Content-Length", 0))
+        raw_body = self.rfile.read(content_length)
+        try:
+            data = json.loads(raw_body)
+        except json.JSONDecodeError as e:
+            self._send_json(400, {"error": f"Invalid JSON: {e}"})
+            return
+
+        try:
+            payload, transcript = parse_intake_payload(data)
+        except IntakeValidationError as e:
+            self._send_json(400, {"error": str(e)})
+            return
+        except Exception as e:
+            logger.error(f"Intake parsing failed: {e}", exc_info=True)
+            self._send_json(400, {"error": f"Could not parse intake payload: {e}"})
+            return
+
+        self._send_json(202, {
+            "status": "accepted",
+            "schema_version": payload.get("schema_version", 1),
+            "transcript_mode": payload.get("transcript_mode"),
+            "message": "Blueprint Engine pipeline started. Your plan will be delivered via email."
+        })
+
+        thread = threading.Thread(target=self._run_text_pipeline_async, args=(payload, transcript), daemon=True)
+        thread.start()
+
+    def _run_text_pipeline_async(self, payload: dict, transcript: str):
+        contact = payload.get("contact", {})
+        first_name = contact.get("first_name") or "unknown"
+        last_name = contact.get("last_name") or "unknown"
+        session_output_dir = os.path.join(
+            self.output_dir, f"{last_name}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}"
+        )
+        logger.info(f"Starting text intake pipeline for {first_name} {last_name} "
+                    f"(schema v{payload.get('schema_version', 1)}, {payload.get('transcript_mode')} transcript)...")
+        try:
+            run_pipeline(payload=payload, transcript=transcript, output_dir=session_output_dir)
+            logger.info(f"Text intake pipeline complete for {first_name} {last_name}.")
+        except Exception as e:
+            logger.error(f"Text intake pipeline failed for {first_name} {last_name}: {e}", exc_info=True)
 
     def do_GET(self):
         if self.path in ("/", "") or self.path == "/health":
@@ -197,6 +254,7 @@ class RetellWebhookHandler(BaseHTTPRequestHandler):
     def _send_json(self, status: int, body: dict):
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
+        self.send_header("Access-Control-Allow-Origin", "*")
         self.end_headers()
         self.wfile.write(json.dumps(body).encode())
 
@@ -221,6 +279,7 @@ def main():
     server = HTTPServer(("0.0.0.0", args.port), RetellWebhookHandler)
     logger.info(f"Retell Webhook Server running on port {args.port}")
     logger.info(f"POST endpoint: http://0.0.0.0:{args.port}/retell-webhook")
+    logger.info(f"Text intake:   http://0.0.0.0:{args.port}/text-intake")
     logger.info(f"Health check:  http://0.0.0.0:{args.port}/health")
     if not RetellWebhookHandler.retell_api_key:
         logger.warning("RETELL_API_KEY not set — webhook signature verification disabled.")

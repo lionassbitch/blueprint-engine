@@ -1,0 +1,54 @@
+{
+  "schema_version": 2,
+  "source": "text_conversation",
+  "conversation_mode": "conversational",
+  "timestamp": "2026-12-12T19:05:12.000Z",
+  "session_token": "k3Yv1nQp8xZ2aL7cD4fH9sW0eR6tU5bM",
+  "subject": {
+    "first_name": "Marcus", "last_name": "Rivera", "email": "marcus@example.com",
+    "phone": "+15551234567", "location": "Houston, TX",
+    "birthday": "1991-11-04", "birth_time": "06:40", "birth_location": "San Antonio, Texas, USA"
+  },
+  "business": {
+    "idea": "Mobile barbershop in a converted van serving corporate parks and events",
+    "target_customer": "Mid-career professionals who hate losing their lunch hour to a haircut",
+    "three_year_vision": "Three vans, a booking app, $600k/yr, Saturdays off",
+    "why_you": "12 years behind the chair, 2k Instagram clients who follow me shop to shop",
+    "revenue_model": "$45 cuts, $30 beard, corporate day rates $1,200; memberships later",
+    "known_for": "Fades that hold up for three weeks and remembering everybody's kid's name",
+    "differentiator": "Nobody else comes to the parking lot; the chains need you to come to them"
+  },
+  "background": { "professional": "Barber since 19, managed a 6-chair shop for 4 years", "known_for": "Fades that hold up for three weeks and remembering everybody's kid's name" },
+  "digital": { "presence": "@marcuscutz on IG and TikTok, no website", "website": "", "instagram": "marcuscutz", "tiktok": "@marcuscutz", "youtube": "", "content_type": "Before/after reels, shop talk" },
+  "psychology": { "biggest_fear": "Buying the van and nobody books", "avoidance": "Calling the office parks' facility managers", "hours_per_week": "25" },
+  "goal": {
+    "end_goal": "Replace my $68k shop income with the van by this time next year, then open van #2",
+    "current_stage": "side hustle",
+    "first_milestone": "20 recurring corporate clients and the van paid off",
+    "timeline": "12 months",
+    "capital_available": "$9,000 saved, could finance the van",
+    "biggest_obstacle": "No corporate contracts yet; don't know how to get past the front desk",
+    "smallest_next_action": "Email three facility managers I already cut hair for",
+    "support_needed": "Someone to handle booking/admin, a bookkeeper"
+  },
+  "cosmic": {
+    "known_data": "Scorpio sun, I think I'm a Generator",
+    "systems_requested": ["numerology", "astrology", "chinese_zodiac", "human_design", "gene_keys"],
+    "birth_time_provided": true,
+    "birth_location_provided": true,
+    "computed": {
+      "numerology": { "life_path": "8", "birthday_number": "4", "expression_number": "5", "personal_year": "7", "master_numbers": [] },
+      "astrology": { "sun_sign": "Scorpio", "system": "tropical" },
+      "chinese_zodiac": { "animal": "Goat", "element": "Metal", "polarity": "yin" }
+    }
+  },
+  "transcript": {
+    "format": "plain",
+    "text": "AGENT: Yo. Real talk — glad you're here. What are you building?\nUSER: A mobile barbershop in a van…\nAGENT: Who is it for?\nUSER: Office people who hate losing lunch to a haircut.",
+    "turns": [
+      { "role": "agent", "text": "Yo. Real talk — glad you're here. What are you building?", "at": "2026-12-12T18:51:02.000Z" },
+      { "role": "user", "text": "A mobile barbershop in a van…", "at": "2026-12-12T18:51:40.000Z" }
+    ]
+  },
+  "slots": { "filled": ["first_name", "last_name", "email", "business_idea", "end_goal", "birthday", "birth_time", "birth_location"], "missing": ["content_type"] }
+}

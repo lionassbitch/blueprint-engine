@@ -4,3 +4,8 @@ markdown2>=2.4.0
 python-dotenv>=1.0.0
 requests>=2.31.0
 flask>=3.0.0
+# Archetypal profile: natal chart + Human Design ephemeris (needs Python >= 3.12)
+kerykeion>=6.1.1,<7
+# Birth place -> coordinates (Nominatim, no API key) and -> IANA timezone (offline)
+geopy>=2.4.0
+timezonefinder>=6.5.0

@@ -12,7 +12,16 @@ import time
 import logging
 from datetime import datetime
 from typing import Optional
-from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
+
+try:
+    from playwright.sync_api import sync_playwright, TimeoutError as PlaywrightTimeout
+    PLAYWRIGHT_AVAILABLE = True
+except ImportError:  # playwright is optional — the audit is skipped without it
+    sync_playwright = None
+    PLAYWRIGHT_AVAILABLE = False
+
+    class PlaywrightTimeout(Exception):
+        pass
 
 logger = logging.getLogger(__name__)
 
@@ -402,6 +411,18 @@ def run_social_audit(social_handles: list, website_url: Optional[str],
             "No social media handles were provided for this session. "
             "Social audit was skipped. Recommend subject share handles for enhanced version."
         )
+        return audit_report
+
+    if not PLAYWRIGHT_AVAILABLE:
+        logger.warning("playwright is not installed; social audit skipped.")
+        audit_report["summary"] = (
+            "Social audit skipped: the browser automation dependency (playwright) is not installed "
+            "on this server. Handles were recorded for a follow-up audit."
+        )
+        audit_report["profiles"] = [
+            {"platform": h.get("platform"), "handle": h.get("handle"), "status": "not_audited"}
+            for h in social_handles
+        ]
         return audit_report
 
     with sync_playwright() as p:
