@@ -86,7 +86,13 @@ def run_pipeline(payload: dict, transcript: str,
     birthday = payload.get("birthday")
     birth_time = payload.get("birth_time")
     birth_location = payload.get("birth_location")
-    session_metadata = payload.get("session_metadata", {})
+    # Legacy callers put birth data on contact only.
+    birthday = birthday or contact.get("birthday")
+    birth_time = birth_time or contact.get("birth_time")
+    birth_location = birth_location or contact.get("birth_location")
+    cosmic = payload.get("cosmic") or {}
+    goal = payload.get("goal") or {}
+    session_metadata = payload.get("session_metadata") or {}
     notification_email = payload.get("notification_email", "eddie@exsuvera.com")
 
     first_name = contact.get("first_name", "")
@@ -144,7 +150,9 @@ def run_pipeline(payload: dict, transcript: str,
         archetypal_profile = run_archetypal_profile(
             birthday=birthday,
             birth_time=birth_time,
-            birth_location=birth_location
+            birth_location=birth_location,
+            cosmic=cosmic,
+            full_name=f"{first_name} {last_name}".strip() or None,
         )
         results["archetypal_profile"] = archetypal_profile
         archetype_path = os.path.join(output_dir, "archetypal_profile.json")
@@ -161,11 +169,13 @@ def run_pipeline(payload: dict, transcript: str,
     # ══════════════════════════════════════════════════════════
     logger.info("\n── TASK 3: Blueprint Engine (Claude AI Pipeline) ───────")
     try:
+        goal_hints = {k: v for k, v in goal.items() if v} if isinstance(goal, dict) else {}
         blueprint_result = run_blueprint_engine(
             transcript=transcript,
             social_audit=social_audit,
             archetypal_profile=archetypal_profile,
-            output_dir=output_dir
+            output_dir=output_dir,
+            structured_hints={"goal": goal_hints} if goal_hints else None,
         )
         results["blueprint"] = blueprint_result
         stage1_data = blueprint_result["stage1_data"]

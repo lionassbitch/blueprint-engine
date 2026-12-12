@@ -1,0 +1,21 @@
+{
+  "source": "text_questionnaire",
+  "timestamp": "2026-03-01T10:00:00.000Z",
+  "subject": {
+    "first_name": "Dana", "last_name": "Okafor", "email": "dana@example.com",
+    "phone": "", "location": "Atlanta, GA", "birthday": "1988-02-29", "birth_time": ""
+  },
+  "business": {
+    "idea": "Meal-prep service for night-shift nurses",
+    "target_customer": "ICU nurses working 3x12s",
+    "three_year_vision": "Two kitchens, 400 weekly subscribers",
+    "why_you": "Former ICU nurse, culinary school dropout",
+    "revenue_model": "$89/week subscription",
+    "known_for": "Food that doesn't taste like diet food",
+    "differentiator": "Built around the 7pm-7am schedule"
+  },
+  "background": { "professional": "ICU nurse 9 years", "known_for": "Food that doesn't taste like diet food" },
+  "digital": { "presence": "Instagram only", "website": "https://www.instagram.com/danaprep/", "instagram": "", "tiktok": "", "youtube": "", "content_type": "" },
+  "psychology": { "biggest_fear": "Food safety incident", "avoidance": "Pricing", "hours_per_week": "15" },
+  "cosmic": { "cosmic_known": "" }
+}

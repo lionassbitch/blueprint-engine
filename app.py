@@ -10,6 +10,9 @@ import threading
 from datetime import datetime
 from http.server import HTTPServer, BaseHTTPRequestHandler
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from modules.intake_payload import parse_intake_payload, IntakeValidationError  # noqa: E402
+
 logging.basicConfig(
     level=logging.INFO,
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s"
@@ -87,7 +90,6 @@ class WebhookHandler(BaseHTTPRequestHandler):
         call_id = call.get("call_id", "unknown")
         logger.info(f"Starting pipeline for call {call_id}")
         try:
-            sys.path.insert(0, os.path.dirname(__file__))
             from modules.retell_payload_mapper import map_retell_to_pipeline_payload
             from orchestrator import run_pipeline
             payload = map_retell_to_pipeline_payload(call, transcript)
@@ -108,85 +110,41 @@ class WebhookHandler(BaseHTTPRequestHandler):
             self._send_json(400, {"error": f"Invalid JSON: {e}"})
             return
 
-        email = data.get("subject", {}).get("email", "")
-        if not email:
-            self._send_json(400, {"error": "Email is required"})
+        try:
+            payload, transcript = parse_intake_payload(data)
+        except IntakeValidationError as e:
+            self._send_json(400, {"error": str(e)})
+            return
+        except Exception as e:
+            logger.error(f"Intake parsing failed: {e}", exc_info=True)
+            self._send_json(400, {"error": f"Could not parse intake payload: {e}"})
             return
 
         self._send_json(202, {
             "status": "accepted",
+            "schema_version": payload.get("schema_version", 1),
+            "transcript_mode": payload.get("transcript_mode"),
             "message": "Blueprint Engine pipeline started. Your plan will be delivered via email."
         })
 
         thread = threading.Thread(
             target=self._run_text_pipeline,
-            args=(data,),
+            args=(payload, transcript),
             daemon=True
         )
         thread.start()
 
-    def _run_text_pipeline(self, form_data):
-        email = form_data.get("subject", {}).get("email", "unknown")
-        logger.info(f"Starting text intake pipeline for {email}")
+    def _run_text_pipeline(self, payload, transcript):
+        contact = payload.get("contact", {})
+        email = contact.get("email", "unknown")
+        logger.info(f"Starting text intake pipeline for {email} "
+                    f"(schema v{payload.get('schema_version', 1)}, {payload.get('transcript_mode')} transcript)")
         try:
-            sys.path.insert(0, os.path.dirname(__file__))
             from orchestrator import run_pipeline
-            # Build transcript from form data for the pipeline
-            subject = form_data.get("subject", {})
-            business = form_data.get("business", {})
-            background = form_data.get("background", {})
-            psychology = form_data.get("psychology", {})
-            digital = form_data.get("digital", {})
-            ops = form_data.get("operations", {})
-
-            transcript_parts = [
-                f"Name: {subject.get('first_name', '')} {subject.get('last_name', '')}",
-                f"Email: {subject.get('email', '')}",
-                f"Location: {subject.get('location', '')}",
-                f"Birthday: {subject.get('birthday', '')}",
-                f"Background: {background.get('professional', '')}",
-                f"Known for: {background.get('known_for', '')}",
-                f"Business idea: {business.get('idea', '')}",
-                f"Target customer: {business.get('target_customer', '')}",
-                f"3-year vision: {business.get('three_year_vision', '')}",
-                f"Why me: {business.get('why_you', '')}",
-                f"Revenue model: {business.get('revenue_model', '')}",
-                f"Pricing: {business.get('pricing', '')}",
-                f"Competitors: {business.get('competitors', '')}",
-                f"Differentiator: {business.get('differentiator', '')}",
-                f"Instagram: {digital.get('instagram', '')}",
-                f"Website: {digital.get('website', '')}",
-                f"Biggest fear: {psychology.get('biggest_fear', '')}",
-                f"Avoidance: {psychology.get('avoidance', '')}",
-                f"Hours per week: {ops.get('hours_per_week', '')}",
-            ]
-            synthetic_transcript = "\n".join(t for t in transcript_parts if t.split(": ", 1)[-1].strip())
-
-            # Build pipeline payload
-            payload = {
-                "contact": {
-                    "first_name": subject.get("first_name", ""),
-                    "last_name": subject.get("last_name", ""),
-                    "email": subject.get("email", ""),
-                    "phone": subject.get("phone", ""),
-                    "location": subject.get("location", ""),
-                    "birthday": subject.get("birthday", ""),
-                    "birth_time": subject.get("birth_time"),
-                    "birth_location": subject.get("birth_location"),
-                    "website": digital.get("website"),
-                    "instagram": digital.get("instagram"),
-                    "youtube": digital.get("youtube"),
-                    "facebook": None,
-                    "linkedin": None,
-                    "tiktok": digital.get("tiktok"),
-                },
-                "source": "text_questionnaire",
-            }
-
-            first = subject.get("first_name", "unknown")
-            last_name = subject.get("last_name", "unknown")
+            first = contact.get("first_name") or "unknown"
+            last_name = contact.get("last_name") or "unknown"
             session_dir = os.path.join(OUTPUT_DIR, f"{last_name}_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}")
-            run_pipeline(payload=payload, transcript=synthetic_transcript, output_dir=session_dir)
+            run_pipeline(payload=payload, transcript=transcript, output_dir=session_dir)
             logger.info(f"Text intake pipeline complete for {first} {last_name}")
         except Exception as e:
             logger.error(f"Text intake pipeline failed for {email}: {e}", exc_info=True)
